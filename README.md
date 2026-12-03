@@ -5,6 +5,10 @@
 <h1 align="center">Give Me A Break</h1>
 
 <p align="center">
+  English &nbsp;&middot;&nbsp; <a href="README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">
   <strong>A lightweight macOS menu bar app that reminds you to take breaks, fix your posture, and alternate between standing and sitting.</strong>
 </p>
 
@@ -51,6 +55,12 @@ Sitting at a desk all day is terrible for your body. Prolonged sitting increases
 
 Each reminder runs on its own independent timer (5 min to 2 hours). Visual progress rings show how much time remains at a glance. Pause, reset, or adjust any of them directly from the menu bar.
 
+### Reminder Timing
+
+- Changing an interval preserves the elapsed time, even while the timer is paused. An existing snooze keeps its scheduled time.
+- Scheduled reminders are delivered at least two minutes apart, including when several timers expire together.
+- A disabled reminder stays off until you re-enable it, even if you click **Done** on an earlier notification.
+
 ## Install
 
 ### Mac App Store
@@ -75,6 +85,8 @@ Or open `GiveMeABreak/GiveMeABreak.xcodeproj` in Xcode and hit Run.
 
 Requires macOS 14 (Sonoma) or later and Xcode 16+.
 
+To build the optional Apple Intelligence integration, use Xcode 26 or later.
+
 ## Features
 
 | Feature | Details |
@@ -94,9 +106,19 @@ Requires macOS 14 (Sonoma) or later and Xcode 16+.
 
 Open **Settings** from the menu bar dropdown:
 
-- **General** — Launch at login, show in Dock, notification sounds, skip while idle, overlay duration, check for updates
+- **General** — App language, launch at login, show in Dock, notification sounds, skip while idle, overlay duration, check for updates
 - **Reminders** — Enable/disable each reminder, set intervals, choose display mode
 - **AI Messages** — Enable Apple Intelligence, pick a tone, or write a custom prompt
+
+### App Language
+
+Open **Settings → General → Language**. The default, **Automatic (System)**, follows your macOS language preferences. If none match, the app uses English. Selecting a language applies immediately.
+
+Supported languages are English, Simplified Chinese, Traditional Chinese, Japanese, Korean, Russian, Spanish, German, and French.
+
+AI-generated reminders are requested in the app language. When the model is unavailable or generation fails, the app uses built-in messages in that language.
+
+Translations are maintained in the [app's string catalog](GiveMeABreak/GiveMeABreak/Resources/Localizable.xcstrings).
 
 ## Release
 
