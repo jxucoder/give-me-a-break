@@ -145,12 +145,17 @@ final class MenuBarViewModel: ObservableObject {
 
     private func observeSettings() {
         settingsVM.$settings
+            .removeDuplicates { previous, current in
+                ReminderType.allCases.allSatisfy { type in
+                    let old = previous.reminderSettings(for: type)
+                    let new = current.reminderSettings(for: type)
+                    return old.enabled == new.enabled && old.intervalMinutes == new.intervalMinutes
+                }
+            }
             .dropFirst()
             .receive(on: RunLoop.main)
             .sink { [weak self] newSettings in
                 guard let self else { return }
-                // Always reconfigure so interval changes take effect even while paused.
-                // configure() skips running timers with the same interval, so it's safe to call unconditionally.
                 self.scheduler.configure(with: newSettings)
             }
             .store(in: &cancellables)
