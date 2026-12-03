@@ -91,9 +91,15 @@ struct IntervalSlider: View {
         }
     }
 
-    static func label(for minutes: Int) -> String {
-        minutes >= 60
-            ? "\(minutes / 60)h\(minutes % 60 > 0 ? " \(minutes % 60)m" : "")"
-            : "\(minutes)m"
+    static func label(for minutes: Int) -> LocalizedStringResource {
+        if minutes < 60 {
+            return "\(minutes)m"
+        }
+        let hours = minutes / 60
+        let remainder = minutes % 60
+        if remainder == 0 {
+            return "\(hours)h"
+        }
+        return "\(hours)h \(remainder)m"
     }
 }

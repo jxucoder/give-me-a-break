@@ -1,6 +1,45 @@
 import Foundation
 import SwiftUI
 
+enum AppLanguage: String, CaseIterable {
+    case automatic
+    case english = "en"
+    case simplifiedChinese = "zh-Hans"
+    case traditionalChinese = "zh-Hant"
+    case japanese = "ja"
+    case korean = "ko"
+    case russian = "ru"
+    case spanish = "es"
+    case german = "de"
+    case french = "fr"
+
+    static let preferenceKey = "appLanguage"
+
+    static var current: Self {
+        UserDefaults.standard.string(forKey: preferenceKey).flatMap(Self.init(rawValue:)) ?? .automatic
+    }
+
+    var localeOverride: Locale? {
+        self == .automatic ? nil : Locale(identifier: rawValue)
+    }
+
+    var nativeName: String {
+        Locale(identifier: rawValue).localizedString(forIdentifier: rawValue) ?? rawValue
+    }
+
+    static func localized(_ resource: LocalizedStringResource) -> String {
+        current.localized(resource)
+    }
+
+    func localized(_ resource: LocalizedStringResource) -> String {
+        var resource = resource
+        if let localeOverride {
+            resource.locale = localeOverride
+        }
+        return String(localized: resource)
+    }
+}
+
 enum ReminderDisplayMode: String, Codable, CaseIterable, Identifiable {
     case notification
     case banner
@@ -10,9 +49,9 @@ enum ReminderDisplayMode: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .notification: return "Notification"
-        case .banner: return "Banner"
-        case .fullscreen: return "Fullscreen"
+        case .notification: return AppLanguage.localized("Notification")
+        case .banner: return AppLanguage.localized("Banner")
+        case .fullscreen: return AppLanguage.localized("Fullscreen")
         }
     }
 }
@@ -42,7 +81,7 @@ struct AppSettings: Codable, Equatable {
     var reminders: [String: ReminderSettings]
     var llmEnabled: Bool
     var llmTone: LLMTone
-    var customPrompt: String
+    private var customPrompt: String
     var overlayDismissSeconds: Int
     var showInDock: Bool
     var skipWhenIdle: Bool
@@ -50,6 +89,17 @@ struct AppSettings: Codable, Equatable {
     var isStanding: Bool
 
     static let `default` = AppSettings()
+    private static let defaultPrompt = LocalizedStringResource(
+        "Write a short notification reminding someone about their break. Be original and vary your phrasing."
+    )
+
+    var localizedCustomPrompt: String {
+        get {
+            // Older versions saved the English source text for the built-in prompt.
+            customPrompt == Self.defaultPrompt.key ? AppLanguage.localized(Self.defaultPrompt) : customPrompt
+        }
+        set { customPrompt = newValue }
+    }
 
     init(
         launchAtLogin: Bool = false,
@@ -64,7 +114,7 @@ struct AppSettings: Codable, Equatable {
         ),
         llmEnabled: Bool = false,
         llmTone: LLMTone = .friendly,
-        customPrompt: String = "Write a short notification reminding someone about their break. Be original and vary your phrasing.",
+        customPrompt: String? = nil,
         overlayDismissSeconds: Int = 30,
         showInDock: Bool = false,
         skipWhenIdle: Bool = true,
@@ -76,7 +126,7 @@ struct AppSettings: Codable, Equatable {
         self.reminders = reminders
         self.llmEnabled = llmEnabled
         self.llmTone = llmTone
-        self.customPrompt = customPrompt
+        self.customPrompt = customPrompt ?? Self.defaultPrompt.key
         self.overlayDismissSeconds = overlayDismissSeconds
         self.showInDock = showInDock
         self.skipWhenIdle = skipWhenIdle
@@ -137,10 +187,10 @@ enum LLMTone: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .friendly: return "Friendly"
-        case .humorous: return "Humorous"
-        case .professional: return "Professional"
-        case .motivational: return "Motivational"
+        case .friendly: return AppLanguage.localized("Friendly")
+        case .humorous: return AppLanguage.localized("Humorous")
+        case .professional: return AppLanguage.localized("Professional")
+        case .motivational: return AppLanguage.localized("Motivational")
         }
     }
 
@@ -164,10 +214,10 @@ enum LLMTone: String, Codable, CaseIterable, Identifiable {
 
     var promptDescription: String {
         switch self {
-        case .friendly: return "warm and friendly"
-        case .humorous: return "lighthearted and humorous"
-        case .professional: return "professional and concise"
-        case .motivational: return "motivational and encouraging"
+        case .friendly: return AppLanguage.localized("warm and friendly")
+        case .humorous: return AppLanguage.localized("lighthearted and humorous")
+        case .professional: return AppLanguage.localized("professional and concise")
+        case .motivational: return AppLanguage.localized("motivational and encouraging")
         }
     }
 }

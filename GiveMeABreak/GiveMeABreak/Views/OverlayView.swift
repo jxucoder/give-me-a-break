@@ -35,7 +35,7 @@ struct OverlayView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(manager.currentType?.displayName ?? "Reminder")
+                    Text(manager.currentType?.displayName ?? AppLanguage.localized("Reminder"))
                         .font(.headline)
                         .foregroundStyle(.white)
 

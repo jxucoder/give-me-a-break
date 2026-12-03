@@ -47,7 +47,7 @@ struct LLMSettingsView: View {
 
             if settingsVM.settings.llmEnabled {
                 Section("Prompt") {
-                    TextEditor(text: $settingsVM.settings.customPrompt)
+                    TextEditor(text: $settingsVM.settings.localizedCustomPrompt)
                         .font(.body)
                         .frame(minHeight: 60, maxHeight: 120)
                         .scrollContentBackground(.hidden)
@@ -61,7 +61,9 @@ struct LLMSettingsView: View {
             if settingsVM.settings.llmEnabled {
                 Section("Prompt Preview") {
                     let tone = settingsVM.settings.llmTone
-                    let custom = settingsVM.settings.customPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let custom = settingsVM.settings.localizedCustomPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let previewPrompt = custom.isEmpty ? AppLanguage.localized("(no custom prompt)") : custom
+                    let reminders = AppLanguage.localized("[Take a Break / Check Posture / Stand or Sit]")
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text("System Instructions")
@@ -76,7 +78,7 @@ struct LLMSettingsView: View {
                         Text("User Prompt (per notification)")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
-                        Text("\(custom.isEmpty ? "(no custom prompt)" : custom) The reminder type is: [Take a Break / Check Posture / Stand or Sit]. Output only the reminder text.")
+                        Text(LLMService.prompt(customPrompt: previewPrompt, reminder: reminders))
                             .font(.caption)
                             .foregroundStyle(.primary)
                     }

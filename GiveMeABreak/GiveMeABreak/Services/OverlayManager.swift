@@ -55,7 +55,7 @@ final class OverlayManager: ObservableObject {
         }
 
         for screen in screens {
-            let overlayView = OverlayView(manager: self)
+            let overlayView = OverlayView(manager: self).appLanguage()
             let panel = NSPanel(
                 contentRect: .zero,
                 styleMask: [.borderless, .nonactivatingPanel],

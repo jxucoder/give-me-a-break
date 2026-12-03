@@ -1,6 +1,7 @@
 name: GiveMeABreak
 options:
   bundleIdPrefix: com.givemeabreak
+  developmentLanguage: en
   deploymentTarget:
     macOS: "14.0"
   xcodeVersion: "16.0"
@@ -23,6 +24,7 @@ targets:
         INFOPLIST_FILE: GiveMeABreak/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_VERSION: "5.9"
+        SWIFT_EMIT_LOC_STRINGS: YES
         MACOSX_DEPLOYMENT_TARGET: "14.0"
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: GiveMeABreak.entitlements

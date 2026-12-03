@@ -246,7 +246,7 @@ final class ReminderScheduler: ObservableObject {
                 message = await self.llmService.generateMessage(
                     for: type,
                     tone: settings.llmTone,
-                    customPrompt: settings.customPrompt,
+                    customPrompt: settings.localizedCustomPrompt,
                     isStanding: isStanding
                 )
             } else {
@@ -297,7 +297,7 @@ final class ReminderScheduler: ObservableObject {
                 message = await self.llmService.generateMessage(
                     for: type,
                     tone: settings.llmTone,
-                    customPrompt: settings.customPrompt,
+                    customPrompt: settings.localizedCustomPrompt,
                     isStanding: isStanding
                 )
             } else {

@@ -5,6 +5,7 @@ import Sparkle
 
 struct GeneralSettingsView: View {
     @ObservedObject var settingsVM = SettingsViewModel.shared
+    @AppStorage(AppLanguage.preferenceKey) private var language = AppLanguage.automatic
     #if !APP_STORE
     let updater: SPUUpdater
     @State private var canCheckForUpdates = false
@@ -13,6 +14,14 @@ struct GeneralSettingsView: View {
     var body: some View {
         Form {
             Section {
+                Picker("Language", selection: $language) {
+                    Text("Automatic (System)").tag(AppLanguage.automatic)
+                    ForEach(AppLanguage.allCases.filter { $0 != .automatic }, id: \.self) { option in
+                        Text(verbatim: option.nativeName).tag(option)
+                    }
+                }
+                .pickerStyle(.menu)
+
                 Toggle("Launch at Login", isOn: Binding(
                     get: { settingsVM.settings.launchAtLogin },
                     set: { settingsVM.toggleLaunchAtLogin($0) }
@@ -78,11 +87,11 @@ struct GeneralSettingsView: View {
             Section("Notification Permission") {
                 HStack {
                     Text("Status:")
-                    Text(settingsVM.notificationStatus)
+                    Text(settingsVM.notificationStatusLabel)
                         .foregroundStyle(.secondary)
                 }
 
-                if settingsVM.notificationStatus.contains("Denied") {
+                if settingsVM.notificationStatus == .denied {
                     Text("Notification mode will fall back to a banner. You can also enable notifications in System Settings > Notifications > Give Me A Break.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -90,6 +99,11 @@ struct GeneralSettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .onChange(of: language) {
+            Task {
+                await NotificationService.shared.refreshActionTranslations()
+            }
+        }
         .task {
             await settingsVM.refreshNotificationStatus()
         }

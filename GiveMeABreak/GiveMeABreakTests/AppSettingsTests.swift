@@ -26,6 +26,7 @@ final class AppSettingsTests: XCTestCase {
 
         let settings = AppSettings.load(from: legacy)
         XCTAssertTrue(settings.launchAtLogin)
+        XCTAssertEqual(settings.localizedCustomPrompt, "Be brief.")
         XCTAssertFalse(settings.playSounds)
         XCTAssertEqual(settings.overlayDismissSeconds, 20)
         XCTAssertFalse(settings.reminderSettings(for: .breakReminder).enabled)
@@ -40,6 +41,18 @@ final class AppSettingsTests: XCTestCase {
     func testLoadCorruptJSONReturnsDefaults() {
         let settings = AppSettings.load(from: Data("not-json".utf8))
         XCTAssertEqual(settings, .default)
+    }
+
+    func testEditingCustomPromptPreservesItAfterDecoding() throws {
+        var settings = AppSettings.default
+        settings.localizedCustomPrompt = "Keep it short."
+
+        let data = try JSONEncoder().encode(settings)
+        XCTAssertEqual(AppSettings.load(from: data).localizedCustomPrompt, "Keep it short.")
+
+        settings.localizedCustomPrompt = ""
+        let emptyPromptData = try JSONEncoder().encode(settings)
+        XCTAssertEqual(AppSettings.load(from: emptyPromptData).localizedCustomPrompt, "")
     }
 
     func testRoundTripPreservesNewFields() throws {

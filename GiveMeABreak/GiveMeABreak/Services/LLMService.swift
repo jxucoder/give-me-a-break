@@ -7,7 +7,7 @@ import FoundationModels
 #endif
 
 /// Generates varied reminder messages using Apple's on-device Foundation Models framework.
-/// Falls back to hardcoded messages when the model is unavailable or the SDK is too old.
+/// Falls back to built-in messages when the model cannot generate a reminder.
 @MainActor
 final class LLMService: ObservableObject {
     static let shared = LLMService()
@@ -16,7 +16,7 @@ final class LLMService: ObservableObject {
 
     enum ModelState: Equatable {
         case available
-        case unavailable(String)
+        case unavailable(LocalizedStringResource)
         case checking
     }
 
@@ -60,6 +60,30 @@ final class LLMService: ObservableObject {
 
     // MARK: - Message Generation
 
+    static var appLocale: Locale {
+        AppLanguage.current.localeOverride ?? Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+    }
+
+    static func instructions(for tone: LLMTone) -> String {
+        let instructions = AppLanguage.localized("""
+            You are a notification message generator. Output ONLY the notification text itself — nothing else. \
+            Never include preamble like "Sure", "Here is", "Here's", or any conversational filler. \
+            Never include quotes, emojis, hashtags, or labels. \
+            1-2 sentences max, under 120 characters. Be \(tone.promptDescription).
+            """)
+        let locale = appLocale
+        guard locale.language.languageCode?.identifier != "en" else { return instructions }
+        let language = locale.localizedString(forIdentifier: locale.identifier) ?? locale.identifier
+        let responseLanguage = AppLanguage.localized("Write in \(language).")
+        return "\(instructions) \(responseLanguage)"
+    }
+
+    static func prompt(customPrompt: String, reminder: String) -> String {
+        let custom = customPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        let topic = AppLanguage.localized("The reminder type is: \(reminder). Output only the reminder text.")
+        return "\(custom) \(topic)"
+    }
+
     func generateMessage(for type: ReminderType, tone: LLMTone, customPrompt: String = "", isStanding: Bool = false) async -> String {
         #if canImport(FoundationModels)
         guard #available(macOS 26.0, *) else {
@@ -73,18 +97,8 @@ final class LLMService: ObservableObject {
         isGenerating = true
         defer { isGenerating = false }
 
-        let instructions = """
-            You are a notification message generator. Output ONLY the notification text itself — nothing else. \
-            Never include preamble like "Sure", "Here is", "Here's", or any conversational filler. \
-            Never include quotes, emojis, hashtags, or labels. \
-            1-2 sentences max, under 120 characters. Be \(tone.promptDescription).
-            """
-
-        let prompt = """
-            \(customPrompt.trimmingCharacters(in: .whitespacesAndNewlines)) \
-            The reminder type is: \(type.promptDescription(isStanding: isStanding)). \
-            Output only the reminder text.
-            """
+        let instructions = Self.instructions(for: tone)
+        let prompt = Self.prompt(customPrompt: customPrompt, reminder: type.promptDescription(isStanding: isStanding))
 
         do {
             let session = LanguageModelSession {

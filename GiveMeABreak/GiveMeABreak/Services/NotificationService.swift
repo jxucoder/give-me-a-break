@@ -39,36 +39,46 @@ final class NotificationService {
 
     // MARK: - Categories & Actions
 
+    func refreshActionTranslations() async {
+        var categories = await center.notificationCategories()
+        guard let previous = categories.first(where: { $0.identifier == "REMINDER" }) else { return }
+        categories.remove(previous)
+        categories.insert(reminderCategory())
+        center.setNotificationCategories(categories)
+    }
+
     private func registerCategories() {
+        center.setNotificationCategories([reminderCategory()])
+    }
+
+    private func reminderCategory() -> UNNotificationCategory {
         let snooze5 = UNNotificationAction(
             identifier: "SNOOZE_5",
-            title: "Snooze 5 min",
+            title: AppLanguage.localized("Snooze 5 min"),
             options: []
         )
         let snooze10 = UNNotificationAction(
             identifier: "SNOOZE_10",
-            title: "Snooze 10 min",
+            title: AppLanguage.localized("Snooze 10 min"),
             options: []
         )
         let snooze15 = UNNotificationAction(
             identifier: "SNOOZE_15",
-            title: "Snooze 15 min",
+            title: AppLanguage.localized("Snooze 15 min"),
             options: []
         )
         let doneAction = UNNotificationAction(
             identifier: "DONE",
-            title: "Done",
+            title: AppLanguage.localized("Done"),
             options: .destructive
         )
 
-        let category = UNNotificationCategory(
+        return UNNotificationCategory(
             identifier: "REMINDER",
             actions: [snooze5, snooze10, snooze15, doneAction],
             intentIdentifiers: [],
             options: []
         )
-
-        center.setNotificationCategories([category])
     }
 
     // MARK: - Send Notification
