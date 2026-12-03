@@ -1,6 +1,7 @@
 import Foundation
 import AppKit
 import ServiceManagement
+import UserNotifications
 import os.log
 
 @MainActor
@@ -19,7 +20,7 @@ final class SettingsViewModel: ObservableObject {
         }
     }
 
-    @Published var notificationStatus: String = "Unknown"
+    @Published private(set) var notificationStatus: UNAuthorizationStatus?
 
     private init() {
         self.settings = AppSettings.load(from: UserDefaults.standard.data(forKey: Self.settingsKey))
@@ -96,20 +97,17 @@ final class SettingsViewModel: ObservableObject {
     // MARK: - Notification Status
 
     func refreshNotificationStatus() async {
-        let status = await NotificationService.shared.authorizationStatus()
-        switch status {
-        case .authorized:
-            notificationStatus = "Authorized"
-        case .denied:
-            notificationStatus = "Denied — banner overlay will be used instead"
-        case .notDetermined:
-            notificationStatus = "Not yet requested"
-        case .provisional:
-            notificationStatus = "Provisional"
-        case .ephemeral:
-            notificationStatus = "Ephemeral"
-        @unknown default:
-            notificationStatus = "Unknown"
+        notificationStatus = await NotificationService.shared.authorizationStatus()
+    }
+
+    var notificationStatusLabel: LocalizedStringResource {
+        switch notificationStatus {
+        case .authorized: return "Authorized"
+        case .denied: return "Denied — banner overlay will be used instead"
+        case .notDetermined: return "Not yet requested"
+        case .provisional: return "Provisional"
+        case .ephemeral: return "Ephemeral"
+        default: return "Unknown"
         }
     }
 }

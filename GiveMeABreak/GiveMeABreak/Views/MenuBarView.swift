@@ -96,14 +96,14 @@ struct MenuBarView: View {
         .padding(.vertical, 16)
     }
 
-    private func actionButton(title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+    private func actionButton(title: LocalizedStringResource, systemImage: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             actionLabel(title: title, systemImage: systemImage)
         }
         .buttonStyle(ActionChipButtonStyle())
     }
 
-    private func actionLabel(title: String, systemImage: String) -> some View {
+    private func actionLabel(title: LocalizedStringResource, systemImage: String) -> some View {
         VStack(spacing: 3) {
             Image(systemName: systemImage)
                 .font(.system(size: 12))
@@ -211,8 +211,10 @@ private struct TimerCard: View {
                     .pickerStyle(.segmented)
                     .labelsHidden()
 
-                    Button("Disable \(type.displayName)") {
+                    Button {
                         settingsVM.setEnabled(false, for: type)
+                    } label: {
+                        Text(type.disableTitle)
                     }
                     .buttonStyle(.plain)
                     .font(.caption)
@@ -232,7 +234,7 @@ private struct TimerCard: View {
         )
     }
 
-    private func iconButton(_ systemImage: String, help: String, emphasized: Bool = false, action: @escaping () -> Void) -> some View {
+    private func iconButton(_ systemImage: String, help: LocalizedStringResource, emphasized: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.caption2)
@@ -244,8 +246,8 @@ private struct TimerCard: View {
                 )
         }
         .buttonStyle(.plain)
-        .help(help)
-        .accessibilityLabel(help)
+        .help(Text(help))
+        .accessibilityLabel(Text(help))
     }
 }
 

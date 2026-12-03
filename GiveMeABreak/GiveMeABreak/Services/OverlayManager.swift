@@ -19,11 +19,13 @@ final class OverlayManager: ObservableObject {
     private var panels: [NSPanel] = []
     private var countdownTimer: Timer?
     private var keyMonitor: Any?
+    private var presentationID = UUID()
 
     private init() {}
 
     func showOverlay(type: ReminderType, message: String, mode: ReminderDisplayMode, dismissSeconds: Int, playSound: Bool) {
         tearDown(animated: false)
+        let presentation = presentationID
 
         currentType = type
         currentMessage = message
@@ -55,7 +57,7 @@ final class OverlayManager: ObservableObject {
         }
 
         for screen in screens {
-            let overlayView = OverlayView(manager: self)
+            let overlayView = OverlayView(manager: self).appLanguage()
             let panel = NSPanel(
                 contentRect: .zero,
                 styleMask: [.borderless, .nonactivatingPanel],
@@ -89,21 +91,23 @@ final class OverlayManager: ObservableObject {
             panels.append(panel)
         }
 
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             if event.keyCode == Self.escapeKeyCode {
-                Task { @MainActor in
-                    OverlayManager.shared.dismiss()
+                Task { @MainActor [weak self] in
+                    guard let self, self.presentationID == presentation else { return }
+                    self.dismiss()
                 }
                 return nil
             }
             return event
         }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+            guard let self, self.presentationID == presentation else { return }
             withAnimation(.easeOut(duration: 0.3)) {
                 self.isVisible = true
             }
-            self.startCountdown()
+            self.startCountdown(for: presentation)
         }
     }
 
@@ -112,6 +116,8 @@ final class OverlayManager: ObservableObject {
     }
 
     private func tearDown(animated: Bool) {
+        let presentation = UUID()
+        presentationID = presentation
         countdownTimer?.invalidate()
         countdownTimer = nil
 
@@ -120,8 +126,8 @@ final class OverlayManager: ObservableObject {
             self.keyMonitor = nil
         }
 
-        let finish = { [weak self] in
-            guard let self else { return }
+        let finish: @MainActor @Sendable () -> Void = { [weak self] in
+            guard let self, self.presentationID == presentation else { return }
             for panel in self.panels {
                 panel.orderOut(nil)
             }
@@ -142,18 +148,19 @@ final class OverlayManager: ObservableObject {
         }
     }
 
-    private func startCountdown() {
+    private func startCountdown(for presentation: UUID) {
         countdownTimer?.invalidate()
-        countdownTimer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
-                guard let self else { return }
+                guard let self, self.presentationID == presentation else { return }
                 self.secondsRemaining -= 1
                 if self.secondsRemaining <= 0 {
                     self.dismiss()
                 }
             }
         }
-        RunLoop.main.add(countdownTimer!, forMode: .common)
+        countdownTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
     }
 
     private static func screenUnderMouse() -> NSScreen? {

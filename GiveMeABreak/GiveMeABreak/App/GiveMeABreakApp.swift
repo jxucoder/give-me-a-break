@@ -14,6 +14,7 @@ struct GiveMeABreakApp: App {
     var body: some Scene {
         MenuBarExtra {
             MenuBarView()
+                .appLanguage()
         } label: {
             Label("Give Me A Break", systemImage: menuBar.isPaused ? "cup.and.saucer" : "cup.and.saucer.fill")
         }
@@ -22,9 +23,26 @@ struct GiveMeABreakApp: App {
         Settings {
             #if !APP_STORE
             SettingsView(updater: updaterController.updater)
+                .appLanguage()
             #else
             SettingsView()
+                .appLanguage()
             #endif
         }
+    }
+}
+
+private struct AppLanguageModifier: ViewModifier {
+    @AppStorage(AppLanguage.preferenceKey) private var language = AppLanguage.automatic
+    @Environment(\.locale) private var systemLocale
+
+    func body(content: Content) -> some View {
+        content.environment(\.locale, language.localeOverride ?? systemLocale)
+    }
+}
+
+extension View {
+    func appLanguage() -> some View {
+        modifier(AppLanguageModifier())
     }
 }
