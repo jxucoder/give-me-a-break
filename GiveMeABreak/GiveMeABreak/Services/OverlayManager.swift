@@ -20,13 +20,17 @@ final class OverlayManager: ObservableObject {
     private(set) var isPreview = false
     private var presentationID = UUID()
     private var panels: [NSPanel] = []
+    private var companions: [CompanionPanel] = []
     private var countdownTimer: Timer?
     private var keyMonitor: Any?
 
     private init() {}
 
     func previewCompanions() {
-        guard !isShowing || isPreview else { return }
+        if isShowing {
+            if isPreview { dismiss() }
+            return
+        }
         showOverlay(type: .breakReminder, message: "Take a moment to rest your eyes.",
                     mode: .banner, dismissSeconds: SettingsViewModel.shared.settings.overlayDismissSeconds,
                     playSound: false, preview: true)
@@ -71,7 +75,8 @@ final class OverlayManager: ObservableObject {
         }
 
         for screen in screens {
-            let overlayView = OverlayView(manager: self, scene: companionScene)
+            if preview && companionScene != nil { continue }
+            let overlayView = OverlayView(manager: self)
             let panel = NSPanel(
                 contentRect: .zero,
                 styleMask: [.borderless, .nonactivatingPanel],
@@ -80,7 +85,6 @@ final class OverlayManager: ObservableObject {
             )
             panel.isOpaque = false
             panel.backgroundColor = .clear
-            panel.acceptsMouseMovedEvents = companionScene != nil
             panel.hasShadow = mode == .banner
             panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
             panel.isMovableByWindowBackground = false
@@ -90,9 +94,10 @@ final class OverlayManager: ObservableObject {
             case .banner:
                 panel.level = .floating
                 let width: CGFloat = 420
-                let height: CGFloat = companionScene == nil ? 180 : 410
-                let x = screen.frame.midX - width / 2
-                let y = screen.frame.maxY - height - 60
+                let height: CGFloat = 180
+                let edge = CompanionPanel.bounds(on: screen.frame)
+                let x = companionScene == nil ? screen.frame.midX - width / 2 : edge.maxX - width
+                let y = companionScene == nil ? screen.frame.maxY - height - 60 : edge.maxY - 8
                 panel.setFrame(NSRect(x: x, y: y, width: width, height: height), display: true)
             case .fullscreen:
                 panel.level = .screenSaver
@@ -104,6 +109,18 @@ final class OverlayManager: ObservableObject {
             panel.alphaValue = 1
             panel.orderFrontRegardless()
             panels.append(panel)
+        }
+
+        if let scene = companionScene {
+            for screen in screens {
+                let pet = CompanionPanel(screen: screen, scene: scene, fullscreen: mode == .fullscreen) { [weak self] in
+                    guard let self, self.presentationID == id else { return }
+                    self.stopCompanions()
+                    if self.isPreview { self.dismiss() }
+                }
+                companions.append(pet)
+                pet.orderFrontRegardless()
+            }
         }
 
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
@@ -129,6 +146,12 @@ final class OverlayManager: ObservableObject {
         tearDown(animated: true)
     }
 
+    private func stopCompanions() {
+        companions.forEach { $0.stop() }
+        companions.removeAll()
+        companionScene = nil
+    }
+
     private func tearDown(animated: Bool) {
         presentationID = UUID()
         let id = presentationID
@@ -142,7 +165,7 @@ final class OverlayManager: ObservableObject {
 
         let finish: @MainActor @Sendable () -> Void = { [weak self] in
             guard let self, self.presentationID == id else { return }
-            self.companionScene = nil
+            self.stopCompanions()
             for panel in self.panels {
                 panel.orderOut(nil)
                 panel.contentView = nil
@@ -155,6 +178,12 @@ final class OverlayManager: ObservableObject {
         }
 
         if animated && isShowing {
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.21
+                for pet in companions {
+                    pet.animator().alphaValue = 0
+                }
+            }
             withAnimation(.easeIn(duration: 0.2)) {
                 isVisible = false
             }

@@ -3,27 +3,11 @@ import SwiftUI
 struct OverlayView: View {
     @ObservedObject var manager: OverlayManager
 
-    let scene: Data?
-    @State private var failed = false
-
-    private func companions(_ scene: Data) -> some View {
-        CompanionView(scene: scene) { failed = true }
-            .aspectRatio(1.8, contentMode: .fit)
-            .background(Color(red: 0.9, green: 0.89, blue: 0.85))
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .accessibilityLabel("Ginger and Maple")
-    }
-
     var body: some View {
         Group {
             switch manager.currentMode {
             case .banner:
-                VStack(spacing: 6) {
-                    if let scene, !failed {
-                        companions(scene).frame(width: 420)
-                    }
-                    bannerView
-                }
+                bannerView
             case .fullscreen:
                 fullscreenView
             case .notification:
@@ -116,26 +100,21 @@ struct OverlayView: View {
                 .ignoresSafeArea()
                 .onTapGesture { manager.dismiss() }
 
-            VStack(spacing: scene == nil ? 24 : 16) {
-                if let scene, !failed {
-                    companions(scene).frame(maxWidth: 820, maxHeight: 455)
-                }
+            VStack(spacing: 24) {
                 if let type = manager.currentType {
-                    if scene == nil || failed {
-                        ZStack {
-                            Circle()
-                                .fill(type.tintColor.opacity(0.2))
-                            Circle()
-                                .trim(from: 0, to: countdownProgress)
-                                .stroke(type.tintColor, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                                .rotationEffect(.degrees(-90))
-                                .animation(.linear(duration: 1), value: manager.secondsRemaining)
-                            Image(systemName: type.icon)
-                                .font(.system(size: 32))
-                                .foregroundStyle(type.tintColor)
-                        }
-                        .frame(width: 80, height: 80)
+                    ZStack {
+                        Circle()
+                            .fill(type.tintColor.opacity(0.2))
+                        Circle()
+                            .trim(from: 0, to: countdownProgress)
+                            .stroke(type.tintColor, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                            .animation(.linear(duration: 1), value: manager.secondsRemaining)
+                        Image(systemName: type.icon)
+                            .font(.system(size: 32))
+                            .foregroundStyle(type.tintColor)
                     }
+                    .frame(width: 80, height: 80)
 
                     Text(type.displayName)
                         .font(.largeTitle.weight(.bold))

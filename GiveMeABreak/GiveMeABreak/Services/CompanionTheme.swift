@@ -3,8 +3,8 @@ import Foundation
 
 /// Only the reviewed, self-contained scene can run. No arbitrary downloaded HTML.
 enum CompanionTheme {
-    static let digest = "19ca376074465dbbbe7d30c7d5552748d230bfaf83f4a51ea1a5c203bf0e38ef"
-    static let byteCount = 34_147_456
+    static let digest = "14225ebb44fa646e0814a4610cff31c88ac82c8b1013056696829d634a6d7ee1"
+    static let byteCount = 34_149_065
     static let file = URL.applicationSupportDirectory
         .appending(path: "PrivateThemes/companions.html")
 

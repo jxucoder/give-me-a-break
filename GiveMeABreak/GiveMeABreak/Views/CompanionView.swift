@@ -1,67 +1,115 @@
 import SwiftUI
 import WebKit
 
-struct CompanionView: NSViewRepresentable {
-    let scene: Data
-    let onFailure: () -> Void
+/// A separate panel keeps the transparent part of the scene click-through,
+/// without forwarding clicks through the native reminder controls.
+@MainActor
+final class CompanionPanel: NSPanel, WKNavigationDelegate {
+    private let web: WKWebView
+    private var tracking: Timer?
+    private var pending = false
+    private var lastPoint: NSPoint?
+    private let failed: () -> Void
+    private var stopped = false
 
-    func makeCoordinator() -> Coordinator { Coordinator(onFailure) }
-
-    func makeNSView(context: Context) -> WKWebView {
-        let web = Self.makeWebView()
-        web.navigationDelegate = context.coordinator
-        web.load(scene, mimeType: "text/html", characterEncodingName: "utf-8",
-                 baseURL: URL(string: "about:blank")!)
-        return web
+    static func bounds(on screen: NSRect) -> NSRect {
+        let width = min(420, screen.width * 0.42, screen.height * 0.56)
+        return NSRect(x: screen.maxX - width - 16, y: screen.minY,
+                      width: width, height: width / 1.8)
     }
 
-    static func makeWebView() -> WKWebView {
+    init(screen: NSScreen, scene: Data, fullscreen: Bool, failed: @escaping () -> Void) {
+        self.failed = failed
+        let rect = Self.bounds(on: screen.frame)
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
-        let style = """
-        const css = document.createElement('style');
-        css.textContent = 'html,body{overflow:hidden} main{width:100vw;height:100vh} nav,#status{display:none}';
-        document.head.appendChild(css);
+        let scripts = config.userContentController
+        scripts.addUserScript(WKUserScript(source: "window.desktopOverlay = true;",
+                                          injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        let css = """
+        const style = document.createElement('style');
+        style.textContent = 'html,body,main{margin:0;background:transparent!important;overflow:hidden} main{width:100vw;height:100vh} nav,#status,main:before{display:none!important}';
+        document.head.appendChild(style);
         window.dispatchEvent(new Event('resize'));
         """
-        config.userContentController.addUserScript(WKUserScript(
-            source: style, injectionTime: .atDocumentEnd, forMainFrameOnly: true
-        ))
-        let web = WKWebView(frame: .zero, configuration: config)
-        return web
+        scripts.addUserScript(WKUserScript(source: css, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        web = WKWebView(frame: NSRect(origin: .zero, size: rect.size), configuration: config)
+        super.init(contentRect: rect, styleMask: [.borderless, .nonactivatingPanel],
+                   backing: .buffered, defer: false)
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = false
+        isMovableByWindowBackground = false
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        level = fullscreen ? .screenSaver : .statusBar
+        ignoresMouseEvents = true
+        acceptsMouseMovedEvents = true
+        web.underPageBackgroundColor = .clear
+        #if !APP_STORE
+        web.setValue(false, forKey: "drawsBackground")
+        #endif
+        web.navigationDelegate = self
+        contentView = web
+        web.load(scene, mimeType: "text/html", characterEncodingName: "utf-8",
+                 baseURL: URL(string: "about:blank")!)
     }
 
-    func updateNSView(_ web: WKWebView, context: Context) {}
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        webView.callAsyncJavaScript("""
+            for (let i = 0; i < 80 && !window.ready; ++i)
+                await new Promise(resolve => setTimeout(resolve, 100));
+            return !!window.ready && typeof window.stagePointer === 'function';
+            """, arguments: [:], in: nil, in: .page) { [weak self] result in
+            guard let self, !self.stopped else { return }
+            guard case .success(let value) = result, value as? Bool == true else {
+                self.failed()
+                return
+            }
+            let timer = Timer(timeInterval: 1.0 / 24, repeats: true) { [weak self] _ in
+                Task { @MainActor [weak self] in self?.updatePointer() }
+            }
+            self.tracking = timer
+            RunLoop.main.add(timer, forMode: .common)
+        }
+    }
 
-    static func dismantleNSView(_ web: WKWebView, coordinator: Coordinator) {
+    private func updatePointer() {
+        guard !pending, !stopped else { return }
+        let point = NSEvent.mouseLocation
+        let inside = frame.contains(point)
+        if !inside { ignoresMouseEvents = true }
+        guard inside || point != lastPoint else { return }
+        lastPoint = point
+        pending = true
+        let x = (point.x - frame.minX) / frame.width
+        let y = (frame.maxY - point.y) / frame.height
+        web.callAsyncJavaScript("return window.stagePointer(x, y)", arguments: ["x": x, "y": y],
+                                in: nil, in: .page) { [weak self] result in
+            guard let self, !self.stopped else { return }
+            self.pending = false
+            if case .success(let hit) = result {
+                self.ignoresMouseEvents = !inside || hit as? Bool != true
+            } else {
+                self.ignoresMouseEvents = true
+            }
+        }
+    }
+
+    func stop() {
+        stopped = true
+        tracking?.invalidate()
+        tracking = nil
+        ignoresMouseEvents = true
         web.navigationDelegate = nil
         web.stopLoading()
         web.loadHTMLString("", baseURL: nil)
+        orderOut(nil)
+        contentView = nil
     }
 
-    final class Coordinator: NSObject, WKNavigationDelegate {
-        let onFailure: () -> Void
-        init(_ onFailure: @escaping () -> Void) { self.onFailure = onFailure }
-
-        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            // The module initializes its meshes asynchronously after the document loads.
-            webView.callAsyncJavaScript("""
-                for (let i = 0; i < 60 && !window.ready; ++i)
-                    await new Promise(resolve => setTimeout(resolve, 100));
-                return !!window.ready;
-                """, arguments: [:], in: nil, in: .page) { [weak self, weak webView] result in
-                guard let self, webView?.navigationDelegate === self else { return }
-                guard case .success(let ready) = result, ready as? Bool == true else {
-                    self.onFailure()
-                    return
-                }
-            }
-        }
-
-        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { onFailure() }
-        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { onFailure() }
-        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { onFailure() }
-    }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { failed() }
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { failed() }
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { failed() }
 }
 
 #if !APP_STORE
@@ -76,8 +124,8 @@ struct CompanionSettings: View {
             if model.hasCompanions {
                 Toggle("Ginger & Maple", isOn: $model.settings.useCompanions)
                 if model.settings.useCompanions {
-                    Button("Preview Banner") { OverlayManager.shared.previewCompanions() }
-                    Text("Choose Banner or Fullscreen in Reminders. Move the pointer over the pets or tap to interact.")
+                    Button("Preview on Desktop") { OverlayManager.shared.previewCompanions() }
+                    Text("Choose Banner or Fullscreen in Reminders. Pets peek over the bottom edge of your screen. Move the pointer or click a pet.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             } else {

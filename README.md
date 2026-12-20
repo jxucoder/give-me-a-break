@@ -125,7 +125,7 @@ That App Store Connect step is the one that requires the Apple website.
 
 ## Optional companion theme
 
-The direct download build supports an interactive companion in banner and fullscreen reminders. Use Settings → General → Companions to install with a private code or preview an installed scene. System notifications keep their normal appearance.
+In the direct download build, optional companions peek over the bottom of the display during banner and fullscreen reminders. Use the paw button in the menu bar to preview or dismiss them. The scene runs locally and reacts to the pointer in real time. Use Settings → General → Companions to install with a private code or preview an installed scene. System notifications keep their normal appearance.
 
 This repository contains the integration code. The private pet creation pipeline, generation scripts, models, textures, animation code, shaders, packaged scenes and custom orders are excluded from this repository and its open-source license. The app builds and runs without them. Run `scripts/check-private-material.sh` to check the Git index before committing.
 

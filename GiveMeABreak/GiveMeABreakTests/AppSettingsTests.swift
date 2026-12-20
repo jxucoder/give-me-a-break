@@ -110,9 +110,22 @@ final class CompanionTests: XCTestCase {
             && typeof document.querySelector('main').onpointermove === 'function'
             """)
         XCTAssertEqual(active as? Bool, true)
-        XCTAssertEqual(web.frame.width, 420, accuracy: 1)
-        XCTAssertEqual(web.frame.height, 420 / 1.8, accuracy: 2)
+        let panel = try XCTUnwrap(web.window as? CompanionPanel)
+        let screen = try XCTUnwrap(panel.screen)
+        XCTAssertFalse(panel.isOpaque)
+        XCTAssertFalse(panel.hasShadow)
+        XCTAssertEqual(panel.frame.minY, screen.frame.minY, accuracy: 1)
+        XCTAssertEqual(web.frame.height, web.frame.width / 1.8, accuracy: 2)
+        try await Task.sleep(for: .milliseconds(1350))
+        let hit = try await web.evaluateJavaScript("""
+            [window.stagePointer(0.01, 0.02), window.stagePointer(0.27, 0.64),
+             window.stagePointer(0.72, 0.64), document.querySelectorAll("video").length === 0]
+            """)
+        XCTAssertEqual(hit as? [Bool], [false, true, true, true])
         let before = try await web.takeSnapshot(configuration: nil)
+        let bitmap = try XCTUnwrap(NSBitmapImageRep(data: try XCTUnwrap(before.tiffRepresentation)))
+        XCTAssertEqual(bitmap.colorAt(x: 2, y: 2)?.alphaComponent, 0)
+        XCTAssertGreaterThan(bitmap.colorAt(x: bitmap.pixelsWide / 4, y: bitmap.pixelsHigh * 2 / 3)?.alphaComponent ?? 0, 0.95)
         _ = try await web.evaluateJavaScript("""
             const hostNode = document.querySelector("main");
             hostNode.dispatchEvent(new PointerEvent("pointermove", {clientX: 313, clientY: 70}));
