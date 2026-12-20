@@ -1,5 +1,6 @@
 # Xcode build artifacts
 build/
+build-store/
 DerivedData/
 *.xcodeproj/xcuserdata/
 *.xcworkspace/xcuserdata/
@@ -43,3 +44,33 @@ fastlane/test_output
 
 # Archives
 *.xcarchive
+
+# Private companion material and local Cloudflare state
+PrivateThemes/
+Companions/
+Ginger-Maple*
+*.blend
+*.blend1
+*.glb
+*.gltf
+.wrangler/
+.dev.vars*
+.env
+.env.*
+PrivateCompanions/
+GiveMeABreak-PrivateStudio/
+Anatomy*/
+Expressions/
+cloudflare/
+*.groom
+*.usdz
+*.fbx
+*.abc
+*.bin
+*.glsl
+*.vert
+*.frag
+*.wgsl
+sculpt.py
+studio.js
+atlas.png

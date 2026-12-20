@@ -61,6 +61,8 @@ struct GeneralSettingsView: View {
             }
 
             #if !APP_STORE
+            CompanionSettings()
+
             Section("Updates") {
                 Toggle("Automatically check for updates", isOn: Binding(
                     get: { updater.automaticallyChecksForUpdates },

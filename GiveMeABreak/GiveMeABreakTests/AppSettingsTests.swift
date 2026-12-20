@@ -1,4 +1,5 @@
 import XCTest
+import WebKit
 @testable import Give_Me_A_Break
 
 final class AppSettingsTests: XCTestCase {
@@ -48,6 +49,7 @@ final class AppSettingsTests: XCTestCase {
         settings.skipWhenIdle = false
         settings.idleThresholdMinutes = 12
         settings.isStanding = true
+        settings.useCompanions = false
         settings.setPreviewInterval()
 
         let data = try JSONEncoder().encode(settings)
@@ -56,6 +58,7 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(decoded.skipWhenIdle, false)
         XCTAssertEqual(decoded.idleThresholdMinutes, 12)
         XCTAssertEqual(decoded.isStanding, true)
+        XCTAssertFalse(decoded.useCompanions)
     }
 }
 
@@ -64,5 +67,63 @@ private extension AppSettings {
         var reminder = reminderSettings(for: .breakReminder)
         reminder.intervalMinutes = 25
         reminders[ReminderType.breakReminder.rawValue] = reminder
+    }
+}
+
+final class CompanionTests: XCTestCase {
+    func testRejectsUnverifiedThemeAndInvalidCodes() throws {
+        XCTAssertFalse(CompanionTheme.verified(Data("<html/>".utf8)))
+        let suffix = ":1700000000:" + String(repeating: "a", count: 64)
+        for prefix in ["", "foo@host", "a.b", "sub/path", "localhost#"] {
+            XCTAssertThrowsError(try CompanionTheme.request(code: prefix + suffix))
+        }
+        let request = try CompanionTheme.request(code: "example" + suffix)
+        XCTAssertEqual(request.url?.absoluteString, "https://give-me-a-break-themes.example.workers.dev/v1/companions")
+        XCTAssertNotNil(request.value(forHTTPHeaderField: "Authorization"))
+    }
+
+    @MainActor
+    func testLocalCompanionPreview() async throws {
+        guard CompanionTheme.scene() != nil, SettingsViewModel.shared.settings.useCompanions else {
+            throw XCTSkip("Private scene is not installed or enabled")
+        }
+        let manager = OverlayManager.shared
+        manager.previewCompanions()
+        defer { manager.dismiss() }
+        func findWeb(_ view: NSView) -> WKWebView? {
+            if let web = view as? WKWebView { return web }
+            for child in view.subviews {
+                if let web = findWeb(child) { return web }
+            }
+            return nil
+        }
+        try await Task.sleep(for: .seconds(1))
+        let web = try XCTUnwrap(NSApp.windows.compactMap { $0.contentView.flatMap(findWeb) }.first)
+        for _ in 0..<50 {
+            if try await web.evaluateJavaScript("!!window.ready") as? Bool == true { break }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        let active = try await web.evaluateJavaScript("""
+            !!window.ready && !!document.querySelector('canvas')?.getContext('webgl2')
+            && getComputedStyle(document.querySelector('nav')).display === 'none'
+            && typeof document.querySelector('main').onpointerdown === 'function'
+            && typeof document.querySelector('main').onpointermove === 'function'
+            """)
+        XCTAssertEqual(active as? Bool, true)
+        XCTAssertEqual(web.frame.width, 420, accuracy: 1)
+        XCTAssertEqual(web.frame.height, 420 / 1.8, accuracy: 2)
+        let before = try await web.takeSnapshot(configuration: nil)
+        _ = try await web.evaluateJavaScript("""
+            const hostNode = document.querySelector("main");
+            hostNode.dispatchEvent(new PointerEvent("pointermove", {clientX: 313, clientY: 70}));
+            hostNode.dispatchEvent(new PointerEvent("pointerdown"));
+            """)
+        try await Task.sleep(for: .milliseconds(350))
+        let snapshot = try await web.takeSnapshot(configuration: nil)
+        XCTAssertNotEqual(before.tiffRepresentation, snapshot.tiffRepresentation)
+        manager.dismiss()
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertNil(manager.companionScene)
+        XCTAssertNil(web.window)
     }
 }

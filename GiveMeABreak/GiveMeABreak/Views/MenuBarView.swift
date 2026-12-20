@@ -15,6 +15,13 @@ struct MenuBarView: View {
                 Text("Give Me A Break")
                     .font(.headline)
                 Spacer()
+                if settingsVM.hasCompanions && settingsVM.settings.useCompanions {
+                    Button { OverlayManager.shared.previewCompanions() } label: {
+                        Image(systemName: "pawprint.fill").foregroundStyle(.teal)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Preview Ginger & Maple")
+                }
             }
             .padding(.horizontal, 14)
             .padding(.top, 14)

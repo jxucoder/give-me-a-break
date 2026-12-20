@@ -47,6 +47,7 @@ struct AppSettings: Codable, Equatable {
     var showInDock: Bool
     var skipWhenIdle: Bool
     var idleThresholdMinutes: Int
+    var useCompanions = true
     var isStanding: Bool
 
     static let `default` = AppSettings()
@@ -97,6 +98,7 @@ struct AppSettings: Codable, Equatable {
         showInDock = try container.decodeIfPresent(Bool.self, forKey: .showInDock) ?? defaults.showInDock
         skipWhenIdle = try container.decodeIfPresent(Bool.self, forKey: .skipWhenIdle) ?? defaults.skipWhenIdle
         idleThresholdMinutes = try container.decodeIfPresent(Int.self, forKey: .idleThresholdMinutes) ?? defaults.idleThresholdMinutes
+        useCompanions = try container.decodeIfPresent(Bool.self, forKey: .useCompanions) ?? defaults.useCompanions
         isStanding = try container.decodeIfPresent(Bool.self, forKey: .isStanding) ?? defaults.isStanding
 
         var decodedReminders = try container.decodeIfPresent([String: ReminderSettings].self, forKey: .reminders) ?? [:]

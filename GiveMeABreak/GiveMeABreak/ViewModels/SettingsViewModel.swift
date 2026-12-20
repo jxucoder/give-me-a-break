@@ -21,8 +21,28 @@ final class SettingsViewModel: ObservableObject {
 
     @Published var notificationStatus: String = "Unknown"
 
+    @Published private(set) var hasCompanions = CompanionTheme.scene() != nil
+
+    func enableCompanions() {
+        hasCompanions = true
+        settings.useCompanions = true
+        if displayMode(for: .breakReminder) == .notification {
+            setDisplayMode(.banner, for: .breakReminder)
+        }
+        UserDefaults.standard.set(true, forKey: "didConfigureCompanions")
+    }
+
+    private static var runningTests: Bool {
+        NSClassFromString("XCTestCase") != nil
+    }
+
     private init() {
         self.settings = AppSettings.load(from: UserDefaults.standard.data(forKey: Self.settingsKey))
+        if hasCompanions && settings == .default &&
+            !UserDefaults.standard.bool(forKey: "didConfigureCompanions") &&
+            !Self.runningTests {
+            enableCompanions()
+        }
         syncLaunchAtLoginState()
     }
 

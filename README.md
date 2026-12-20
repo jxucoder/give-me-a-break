@@ -123,9 +123,15 @@ This uses certificates and notary credentials already stored as repo secrets. Yo
 
 That App Store Connect step is the one that requires the Apple website.
 
+## Optional companion theme
+
+The direct download build supports an interactive companion in banner and fullscreen reminders. Use Settings → General → Companions to install with a private code or preview an installed scene. System notifications keep their normal appearance.
+
+This repository contains the integration code. The private pet creation pipeline, generation scripts, models, textures, animation code, shaders, packaged scenes and custom orders are excluded from this repository and its open-source license. The app builds and runs without them. Run `scripts/check-private-material.sh` to check the Git index before committing.
+
 ## Privacy
 
-Give Me A Break does not collect any data. All settings are stored locally. The only network request the direct download version makes is checking for updates via the [appcast feed](https://givemeabreak.app/appcast.xml). AI-generated messages are processed entirely on-device using Apple's Foundation Models framework.
+Give Me A Break does not collect any data. All settings are stored locally. The direct download version checks the [appcast feed](https://givemeabreak.app/appcast.xml) for updates. Installing an optional private companion contacts Cloudflare once per download. Installed scenes work offline. AI-generated messages are processed entirely on-device using Apple's Foundation Models framework.
 
 ## License
 

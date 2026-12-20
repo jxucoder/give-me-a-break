@@ -16,15 +16,31 @@ final class OverlayManager: ObservableObject {
     @Published var currentMode: ReminderDisplayMode = .banner
     @Published var secondsRemaining: Int = 30
 
+    private(set) var companionScene: Data?
+    private(set) var isPreview = false
+    private var presentationID = UUID()
     private var panels: [NSPanel] = []
     private var countdownTimer: Timer?
     private var keyMonitor: Any?
 
     private init() {}
 
-    func showOverlay(type: ReminderType, message: String, mode: ReminderDisplayMode, dismissSeconds: Int, playSound: Bool) {
+    func previewCompanions() {
+        guard !isShowing || isPreview else { return }
+        showOverlay(type: .breakReminder, message: "Take a moment to rest your eyes.",
+                    mode: .banner, dismissSeconds: SettingsViewModel.shared.settings.overlayDismissSeconds,
+                    playSound: false, preview: true)
+    }
+
+    func showOverlay(type: ReminderType, message: String, mode: ReminderDisplayMode, dismissSeconds: Int, playSound: Bool, preview: Bool = false) {
         tearDown(animated: false)
 
+        let id = presentationID
+        isPreview = preview
+        let model = SettingsViewModel.shared
+        if mode != .notification && model.settings.useCompanions && model.hasCompanions {
+            companionScene = CompanionTheme.scene()
+        }
         currentType = type
         currentMessage = message
         currentMode = mode
@@ -55,7 +71,7 @@ final class OverlayManager: ObservableObject {
         }
 
         for screen in screens {
-            let overlayView = OverlayView(manager: self)
+            let overlayView = OverlayView(manager: self, scene: companionScene)
             let panel = NSPanel(
                 contentRect: .zero,
                 styleMask: [.borderless, .nonactivatingPanel],
@@ -64,6 +80,7 @@ final class OverlayManager: ObservableObject {
             )
             panel.isOpaque = false
             panel.backgroundColor = .clear
+            panel.acceptsMouseMovedEvents = companionScene != nil
             panel.hasShadow = mode == .banner
             panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
             panel.isMovableByWindowBackground = false
@@ -73,7 +90,7 @@ final class OverlayManager: ObservableObject {
             case .banner:
                 panel.level = .floating
                 let width: CGFloat = 420
-                let height: CGFloat = 180
+                let height: CGFloat = companionScene == nil ? 180 : 410
                 let x = screen.frame.midX - width / 2
                 let y = screen.frame.maxY - height - 60
                 panel.setFrame(NSRect(x: x, y: y, width: width, height: height), display: true)
@@ -100,6 +117,7 @@ final class OverlayManager: ObservableObject {
         }
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            guard self.presentationID == id else { return }
             withAnimation(.easeOut(duration: 0.3)) {
                 self.isVisible = true
             }
@@ -112,6 +130,8 @@ final class OverlayManager: ObservableObject {
     }
 
     private func tearDown(animated: Bool) {
+        presentationID = UUID()
+        let id = presentationID
         countdownTimer?.invalidate()
         countdownTimer = nil
 
@@ -120,10 +140,12 @@ final class OverlayManager: ObservableObject {
             self.keyMonitor = nil
         }
 
-        let finish = { [weak self] in
-            guard let self else { return }
+        let finish: @MainActor @Sendable () -> Void = { [weak self] in
+            guard let self, self.presentationID == id else { return }
+            self.companionScene = nil
             for panel in self.panels {
                 panel.orderOut(nil)
+                panel.contentView = nil
             }
             self.panels = []
             self.isShowing = false
@@ -144,9 +166,10 @@ final class OverlayManager: ObservableObject {
 
     private func startCountdown() {
         countdownTimer?.invalidate()
+        let id = presentationID
         countdownTimer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
-                guard let self else { return }
+                guard let self, self.presentationID == id else { return }
                 self.secondsRemaining -= 1
                 if self.secondsRemaining <= 0 {
                     self.dismiss()
