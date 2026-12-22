@@ -2,15 +2,16 @@
   <img src="assets/logo.png" alt="Give Me A Break" width="128">
 </p>
 
-<h1 align="center">Give Me A Break</h1>
+<h1 align="center">Give Me A Break V1</h1>
+
+> **V1 is open source and no longer maintained.** The [Apache 2.0 license](LICENSE) still applies to V1. We now focus on [V2](https://givemeabreak.app/), a paid, closed-source edition in development.
 
 <p align="center">
   <strong>A lightweight macOS menu bar app that reminds you to take breaks, fix your posture, and alternate between standing and sitting.</strong>
 </p>
 
 <p align="center">
-  <a href="https://apps.apple.com/us/app/give-me-a-break-health-timer/id6759898658?mt=12"><img src="https://img.shields.io/badge/Mac_App_Store-0D96F6?style=for-the-badge&logo=app-store&logoColor=white" alt="Mac App Store"></a>
-  <a href="https://github.com/jxucoder/give-me-a-break/releases/latest/download/GiveMeABreak.dmg"><img src="https://img.shields.io/badge/Download_DMG-1d1d1f?style=for-the-badge&logo=apple&logoColor=white" alt="Download DMG"></a>
+  <a href="https://github.com/jxucoder/give-me-a-break/releases/download/v1.7.0/GiveMeABreak-1.7.0.dmg"><img src="https://img.shields.io/badge/Download_DMG-1d1d1f?style=for-the-badge&logo=apple&logoColor=white" alt="Download DMG"></a>
 </p>
 
 <p align="center">
@@ -20,8 +21,8 @@
 </p>
 
 <p align="center">
-  <a href="https://givemeabreak.app/">Website</a> &nbsp;&middot;&nbsp;
-  <a href="https://github.com/jxucoder/give-me-a-break/releases">Changelog</a> &nbsp;&middot;&nbsp;
+  <a href="https://givemeabreak.app/">V2 website</a> &nbsp;&middot;&nbsp;
+  <a href="https://github.com/jxucoder/give-me-a-break/releases">V1 releases</a> &nbsp;&middot;&nbsp;
   <a href="https://givemeabreak.app/privacy.html">Privacy Policy</a>
 </p>
 
@@ -37,9 +38,7 @@
 
 ## Why?
 
-Sitting at a desk all day is terrible for your body. Prolonged sitting increases risk of cardiovascular disease, chronic pain, and fatigue, even if you exercise regularly. The fix is simple: take short breaks, check your posture, and switch positions throughout the day.
-
-**Give Me A Break** lives in your menu bar and quietly reminds you to do all three.
+Use separate timers for screen breaks, posture checks and changes of position without leaving your work.
 
 ## What It Does
 
@@ -51,22 +50,14 @@ Sitting at a desk all day is terrible for your body. Prolonged sitting increases
 
 Each reminder runs on its own independent timer (5 min to 2 hours). Visual progress rings show how much time remains at a glance. Pause, reset, or adjust any of them directly from the menu bar.
 
-## Install
+## Install V1
 
-### Mac App Store
-
-<a href="https://apps.apple.com/us/app/give-me-a-break-health-timer/id6759898658?mt=12">Get it on the Mac App Store</a>
-
-### Direct Download
-
-Download the latest [GiveMeABreak.dmg](https://github.com/jxucoder/give-me-a-break/releases/latest/download/GiveMeABreak.dmg), open it, and drag the app to your Applications folder.
-
-The direct download version checks for updates automatically via [Sparkle](https://sparkle-project.org/).
+The last V1 release is [1.7.0](https://github.com/jxucoder/give-me-a-break/releases/tag/v1.7.0). No further updates or security fixes are planned. Download the [V1 disk image](https://github.com/jxucoder/give-me-a-break/releases/download/v1.7.0/GiveMeABreak-1.7.0.dmg), open it and drag the app to Applications.
 
 ### Build from Source
 
 ```bash
-git clone https://github.com/jxucoder/give-me-a-break.git
+git clone --branch v1.7.0 https://github.com/jxucoder/give-me-a-break.git
 cd give-me-a-break/GiveMeABreak
 xcodebuild -scheme GiveMeABreak -configuration Release
 ```
@@ -86,9 +77,9 @@ Requires macOS 14 (Sonoma) or later and Xcode 16+.
 | Smart notifications | macOS notifications with snooze (5/10/15 min) and Done; snooze delays that timer |
 | Idle and sleep aware | Skips reminders while you are away; missed timers do not pile up after sleep |
 | AI messages | Optional on-device Apple Intelligence for varied reminder text (macOS 26+) |
-| Auto-updates | Built-in Sparkle updater (direct download version) |
+| Update checks | Sparkle checks the V1 feed in direct downloads |
 | Launch at login | Start automatically with your Mac |
-| Privacy-first | No accounts, no tracking, no data collection |
+| Privacy-first | Local settings and on-device messages, no app account |
 
 ## Settings
 
@@ -98,41 +89,16 @@ Open **Settings** from the menu bar dropdown:
 - **Reminders** — Enable/disable each reminder, set intervals, choose display mode
 - **AI Messages** — Enable Apple Intelligence, pick a tone, or write a custom prompt
 
-## Release
+## Optional companion theme (source only)
 
-Direct download (Sparkle) and the Mac App Store are separate pipelines. You need an Apple Developer Program membership for both, but you do **not** need to click around the developer website for a routine GitHub/Sparkle release.
-
-**Before every release**, bump both values in `GiveMeABreak.xcodeproj`:
-
-- `MARKETING_VERSION` — user-facing version, e.g. `1.7.0` (must match the git tag)
-- `CURRENT_PROJECT_VERSION` — integer build number, e.g. `12` (must be higher than the last shipped build; Sparkle compares this, not `1.7.0`)
-
-### Direct download (Sparkle)
-
-1. Commit the version bump on `main`.
-2. Tag and push: `git tag v1.7.0 && git push origin v1.7.0`
-3. GitHub Actions notarizes a Developer ID build, publishes the GitHub Release, and updates [appcast.xml](https://givemeabreak.app/appcast.xml).
-
-This uses certificates and notary credentials already stored as repo secrets. You only open [developer.apple.com](https://developer.apple.com/account) if a Developer ID certificate or app-specific password expired.
-
-### Mac App Store
-
-1. Bump versions as above.
-2. Run the **Release (App Store)** workflow with the same marketing version.
-3. The build uploads to App Store Connect. You still submit that build for review (and release) in [App Store Connect](https://appstoreconnect.apple.com).
-
-That App Store Connect step is the one that requires the Apple website.
-
-## Optional companion theme
-
-In the direct download build, optional companions peek over the bottom of the display during banner and fullscreen reminders. Use the paw button in the menu bar to preview or dismiss them. The scene runs locally and reacts to the pointer in real time. Use Settings → General → Companions to install with a private code or preview an installed scene. System notifications keep their normal appearance.
+The main branch includes experimental integration added after 1.7.0. In direct builds from this branch, optional companions peek over the bottom of the display during banner and fullscreen reminders. Use the paw button in the menu bar to preview or dismiss them. The scene runs locally and reacts to the pointer in real time. Use Settings → General → Companions to install with a private code or preview an installed scene. System notifications keep their normal appearance.
 
 This repository contains the integration code. The private pet creation pipeline, generation scripts, models, textures, animation code, shaders, packaged scenes and custom orders are excluded from this repository and its open-source license. The app builds and runs without them. Run `scripts/check-private-material.sh` to check the Git index before committing.
 
 ## Privacy
 
-Give Me A Break does not collect any data. All settings are stored locally. The direct download version checks the [appcast feed](https://givemeabreak.app/appcast.xml) for updates. Installing an optional private companion contacts Cloudflare once per download. Installed scenes work offline. AI-generated messages are processed entirely on-device using Apple's Foundation Models framework.
+V1 stores settings and timer state locally. Optional AI messages use Apple’s on-device model. Direct builds can contact the [V1 update feed](https://givemeabreak.app/appcast.xml) and GitHub. In builds with companion support, installing a scene contacts Cloudflare. See the [privacy policy](https://givemeabreak.app/privacy.html).
 
 ## License
 
-[Apache License 2.0](LICENSE)
+[Apache License 2.0](LICENSE) covers the V1 source. The [V2 user agreement](https://givemeabreak.app/terms.html) does not change your rights to V1.
